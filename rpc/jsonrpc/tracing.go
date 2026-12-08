@@ -202,7 +202,7 @@ func (api *DebugAPIImpl) writeTxnTrace(ctx context.Context, s *jsonstream.Stream
 	txnHash := txn.Hash()
 	s.WriteObjectStart()
 	ethjson.Data(s, "txHash", txnHash[:])
-	_ = rpc.WriteFieldOrError(s, "result", func(s *jsonstream.Stream) error {
+	_ = rpc.WriteFieldOrErrorMessage(s, "result", func(s *jsonstream.Stream) error {
 		msg, err := txn.AsMessage(*signer, block.BaseFee(), rules)
 		if err != nil {
 			return fmt.Errorf("convert transaction %s to message: %w", txnHash, err)
