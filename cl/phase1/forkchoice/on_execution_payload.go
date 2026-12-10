@@ -806,12 +806,11 @@ func (f *ForkChoiceStore) validateOptimisticPayloadChainLocked(payload *cltypes.
 
 func (f *ForkChoiceStore) validateOptimisticAncestorsLocked(hash common.Hash) {
 	for {
-		next, found := f.optimisticPayloads.Load(hash)
-		if !found {
+		payload := f.resolveOptimisticPayloadLocked(hash, execution_client.PayloadStatusValidated)
+		if payload == nil {
 			return
 		}
-		f.resolveOptimisticPayloadLocked(hash, execution_client.PayloadStatusValidated)
-		hash = next.(*optimisticPayload).parentHash
+		hash = payload.parentHash
 	}
 }
 
@@ -871,10 +870,10 @@ func (f *ForkChoiceStore) invalidateOptimisticPayloadsLocked(pending []common.Ha
 	f.selectedHead.Store(nil)
 }
 
-func (f *ForkChoiceStore) resolveOptimisticPayloadLocked(hash common.Hash, status execution_client.PayloadStatus) {
+func (f *ForkChoiceStore) resolveOptimisticPayloadLocked(hash common.Hash, status execution_client.PayloadStatus) *optimisticPayload {
 	entry, ok := f.optimisticPayloads.Load(hash)
 	if !ok {
-		return
+		return nil
 	}
 	payload := entry.(*optimisticPayload)
 	for root, source := range payload.roots {
@@ -898,6 +897,7 @@ func (f *ForkChoiceStore) resolveOptimisticPayloadLocked(hash common.Hash, statu
 		f.executionPayloadStatus.Add(hash, status)
 	}
 	f.optimisticPayloads.Delete(hash)
+	return payload
 }
 
 func (f *ForkChoiceStore) pruneOptimisticPayloads() {
